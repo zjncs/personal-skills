@@ -15,17 +15,23 @@ python3 scripts/feishu.py export 'https://example.feishu.cn/wiki/WIKI_TOKEN' --o
 
 所有远端内容操作限于读取与下载。需要改文档、上传、评论、发消息、申请共享权限时，按需准备本地 Markdown 或修改建议，由用户手动在飞书提交。禁止通过通用 API、其他 Skill、Bot 身份或原始 CLI 写入来绕过该限制。脚本的只读约束适用于本 Skill 的调用路径，用户在终端直接调用官方 CLI 仍受其自身账号权限约束。
 
-## 首次启用及续期
+## 登录与自动续期
 
-1. 检查 `status`，已有可用用户授权时直接复用。脚本支持 PATH 中的 `lark-cli`，也会查找 `~/.local/bin/lark-cli`。
-2. 缺少 CLI 时安装官方包，例如 `npm install -g --prefix ~/.local @larksuite/cli@1.0.100`。若缺少飞书应用配置，按官方 CLI 的 `config init --help` 设置 Feishu 应用，复用已有配置优先。
-3. 用户身份失效时，使用官方设备授权流程，仅请求文档读取和素材下载所需权限。基础授权命令如下，可给知识库读取与下载权限校验增加经过确认的只读权限。避免 `--recommend`、`--domain all` 和无 scope 的登录。
+每次需要访问飞书时，复用同一 CLI 配置与用户身份。`python3 scripts/feishu.py status` 显示用户身份、令牌状态和 `refreshExpiresAt`。用户身份可用时直接执行原来的读取任务。访问令牌过期时，官方 CLI 在需要访问 API 时使用仍有效的刷新令牌换取新凭据，并自行保存轮换后的令牌。Skill 不读取、复制或自行刷新令牌，也未安装后台保活任务。`refreshExpiresAt` 是当前刷新令牌的到期时间，续期后可能变化。飞书要求用户授权满 365 天后重新授权，撤销授权和刷新令牌提前过期也会中断续期。[飞书开放平台续期规则](https://open.feishu.cn/document/uAjLw4CM/ukTMukTMukTM/authentication-management/access-token/refresh-user-access-token-v3)
+
+缺少 CLI 时安装官方包，例如 `npm install -g --prefix ~/.local @larksuite/cli@1.0.100`。脚本会查找 PATH 和 `~/.local/bin/lark-cli`。没有飞书应用配置时用 `config init --help` 核查设置方式，已有配置优先复用。
+
+### 网页确认之后还要完成 CLI 登录
+
+1. **先恢复已有授权请求。** 如果刚发过授权链接，用户说已经同意、问为何还要求授权，或发来旧页面的「授权已失效」截图，先用同一轮保存的 `device_code` 执行下面的完成命令，再查 `status`。网页同意与 CLI 取回登录结果是两步。`status` 显示 `missing` 可能只是 CLI 还未取回结果，浏览器的失效提示也不能判定是否已经登录。若 CLI 确认请求仍待确认且有效，沿用已有链接。只有无待完成请求，或 CLI 确认原设备码已过期、被拒绝或不可恢复，而且本地用户身份仍不可用时，才新建授权。
+2. **发起一次只读授权。** 使用明确的 scope。避免 `--recommend`、`--domain all` 和无 scope 的登录。
 
    ```bash
    lark-cli auth login --scope 'docx:document:readonly wiki:node:retrieve docs:document.media:download docs:permission.member:auth offline_access' --no-wait --json
    ```
 
-4. 只向用户展示返回的 `verification_url`，由用户在浏览器核对并同意。临时保存 `device_code` 用于这一次授权。用户完成后，用 `lark-cli auth login --device-code <device_code> --json` 完成流程，再运行脚本的 `status`。不要展示或留存访问令牌、刷新令牌、App Secret 或过期设备码。
-5. 当飞书签发了刷新令牌且它仍有效时，CLI 负责续期。管理员撤销、刷新令牌过期、应用权限变更等情况需要重新授权。如果 CLI 提示未签发刷新令牌，由管理员启用并发布「刷新 user_access_token」能力后再登录。
+   以 `umask 077` 将输出保存到本机临时目录，使后续对话能找到本次的 `device_code`。只展示 `verification_url`，并说明链接有效期和网页确认后由 agent 完成剩余步骤。避免同一账号同时发起多个请求。
+3. **完成同一请求。** 用户说明已同意后，agent 用本机临时文件里的设备码执行 `lark-cli auth login --device-code <device_code> --json`。不要要求用户复制设备码或重开网页验证。完成后检查 `refresh_token_issued` 和脚本 `status`。成功后清理本次临时设备码并继续原任务；已过期、已拒绝且无需再轮询的设备码也应清理。网页链接通常只有几分钟有效，这与登录后的令牌有效期不同。
+4. **处理无法自动续期的情况。** 若登录成功但 `refresh_token_issued` 为 `false`，说明目前登录可用、到期后需重登。按 CLI 的提示由管理员启用并发布「刷新 user_access_token」能力，再完成一次授权。不要把访问令牌、刷新令牌、App Secret 或设备码写进 Skill、Git 或聊天室。
 
 需要核对命令差异时，读当前安装版本的 `docs +fetch --help`、`docs +media-download --help` 和官方嵌入说明 `lark-cli skills read lark-doc`。
