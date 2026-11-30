@@ -1,9 +1,17 @@
 ---
 name: personal-skills-sync
-description: 创建或修改用户自有的 Codex skill 后，将本次完成的技能同步到 zjncs/personal-skills。也用于用户点名补同步某个自有技能。Use after authoring or updating a personal Codex skill, or when asked to sync a specific skill to the hub.
+description: 为用户自有的 Codex skill 确定可复用的范围和名称，并在验证后同步到 zjncs/personal-skills。也用于用户点名补同步某个自有技能。Use when naming or publishing a personal Codex skill.
 ---
 
 # 同步个人技能
+
+## 创建前定范围和名称
+
+- 从当前任务提炼一句「对什么输入，做什么，产出什么」。用另一份输入或另一个项目试想一次：同一个技能是否仍有明确产出？如果已有技能覆盖这个流程，优先复用或更新它。
+- 名称用能体现能力的短词组，例如「对象 + 操作」或「输入 + 输出」。目录名和 frontmatter 的 `name` 一致，使用至多 64 个字符的小写字母、数字和单连字符。日期、批次和一次性文件名留在任务里。平台或格式决定流程时可以保留在名称中，例如 `feishu-readonly`。
+- `description` 写清处理对象、输出和调用场景，让 AI 仅凭名称和描述就能判断下次何时使用。例如，论文双栏批注可以用 `paper-to-annotated-html`，描述为「将英文学术论文制作成英中对照、带逐段批注的双栏 HTML。用于请求论文精读网页时。」已有技能沿用现名，重命名按用户要求处理。
+
+## 验证后同步
 
 1. 收尾时确认本次创建或更新的技能目录。完成技能本身的验证。用户指定仅本地使用时跳过同步。
 2. 这是公开 GitHub 仓库。检查本次技能目录中的交付文件，确认适合公开。若包含凭据、私人资料或项目专用保密内容，保留本地并说明原因。只处理当前任务交付的技能或用户点名的技能。
