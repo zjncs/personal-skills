@@ -1,4 +1,4 @@
 interface:
-  display_name: "学术论文双栏批注"
+  display_name: "paper2HTML"
   short_description: "将英文论文转成英中对照、五色高亮与逐段论证批注的单文件 HTML"
   default_prompt: "用 $paper2html 把这篇英文论文做成双栏批注 HTML，重点分析作者的论证结构。"
